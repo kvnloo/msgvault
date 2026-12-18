@@ -11899,6 +11899,7 @@ components:
             - openai
             - openrouter
             - venice
+            - shared
           type: string
         retention_posture:
           minLength: 1
@@ -11957,6 +11958,8 @@ components:
           type: string
         selected:
           type: boolean
+        shared:
+          type: boolean
         source_since:
           type: string
         source_until:
@@ -11964,6 +11967,7 @@ components:
         training_posture:
           type: string
       required:
+        - shared
         - name
         - selected
         - protocol
@@ -12007,6 +12011,10 @@ components:
         running_fingerprint:
           type: string
         running_name:
+          type: string
+        shared_label:
+          type: string
+        shared_model:
           type: string
       required:
         - profiles
@@ -19528,7 +19536,7 @@ components:
       type: apiKey
 info:
   title: msgvault API
-  version: 5.117.0
+  version: 5.118.0
 openapi: 3.0.3
 paths:
   /api/daemon/identity:
