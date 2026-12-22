@@ -1127,6 +1127,7 @@ func peopleInferenceSettingsResponse(configured, running peoplesweep.Config) Peo
 			result.RunningFingerprint = profile.Fingerprint
 		}
 	}
+	configured.Shared, running.Shared = nil, nil
 	result.PendingRestart = !reflect.DeepEqual(configured, running)
 	return result
 }

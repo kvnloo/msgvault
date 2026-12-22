@@ -747,6 +747,38 @@ func TestPeopleInferenceSharedProvider(t *testing.T) {
 	assert.False(t, verified)
 }
 
+func TestPeopleInferenceSharedOfferChangeDoesNotRequireRestart(t *testing.T) {
+	initial := peopleInferenceSettingsConfig("model", true)
+	srv, path := newSettingsTestServer(t, initial)
+	srv = NewServerWithOptions(ServerOptions{Config: srv.cfg, Store: testutil.NewTestStore(t), Logger: srv.logger})
+
+	offer := "\n[people.sweep.shared]\nlabel = 'Local app'\nendpoint = 'http://127.0.0.1:8080/v1'\nmodel = 'model'\n"
+	require.NoError(t, os.WriteFile(path, []byte(initial+offer), 0o600))
+	read := performSettingsRequest(t, srv, http.MethodGet, peopleInferenceSettingsPath, nil, "", "")
+	require.Equal(t, http.StatusOK, read.Code, read.Body.String())
+	var body PeopleInferenceSettingsResponse
+	require.NoError(t, json.Unmarshal(read.Body.Bytes(), &body))
+	assert.Equal(t, "Local app", body.SharedLabel)
+	assert.False(t, body.PendingRestart)
+
+	updated := strings.Replace(offer, "label = 'Local app'", "label = 'New app'", 1)
+	require.NoError(t, os.WriteFile(path, []byte(initial+updated), 0o600))
+	read = performSettingsRequest(t, srv, http.MethodGet, peopleInferenceSettingsPath, nil, "", "")
+	require.Equal(t, http.StatusOK, read.Code, read.Body.String())
+	body = PeopleInferenceSettingsResponse{}
+	require.NoError(t, json.Unmarshal(read.Body.Bytes(), &body))
+	assert.Equal(t, "New app", body.SharedLabel)
+	assert.False(t, body.PendingRestart)
+
+	require.NoError(t, os.WriteFile(path, []byte(initial), 0o600))
+	read = performSettingsRequest(t, srv, http.MethodGet, peopleInferenceSettingsPath, nil, "", "")
+	require.Equal(t, http.StatusOK, read.Code, read.Body.String())
+	body = PeopleInferenceSettingsResponse{}
+	require.NoError(t, json.Unmarshal(read.Body.Bytes(), &body))
+	assert.Empty(t, body.SharedLabel)
+	assert.False(t, body.PendingRestart)
+}
+
 func TestPeopleInferenceSharedProviderEnvironmentCredential(t *testing.T) {
 	t.Setenv("MSGVAULT_SHARED_TEST_KEY", "synthetic-token")
 	var calls atomic.Int32

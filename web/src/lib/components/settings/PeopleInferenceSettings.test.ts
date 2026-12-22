@@ -180,6 +180,29 @@ describe('PeopleInferenceSettings', () => {
     await expect(writes[0]!.json()).resolves.toEqual({ ...preset, preset_id: 'shared', model: 'shared-model' });
   });
 
+  it('resets a selected shared provider when reloading after the offer is withdrawn', async () => {
+    let withdrawn = false;
+    const { client } = fixture({ ...status, profiles: [], shared_label: 'Partner', shared_model: 'shared-model' }, (request) => {
+      if (withdrawn && request.method === 'GET' && new URL(request.url).pathname.endsWith('/settings/people-inference')) {
+        return Response.json({ ...status, profiles: [] }, { headers: { ETag: '"config-b"' } });
+      }
+      return undefined;
+    });
+    const controller = new PeopleInferenceController(client);
+    await controller.load();
+    render(PeopleInferenceSettings, { client, controller });
+    await screen.findByLabelText('Profile name');
+    await fireEvent.click(screen.getByRole('combobox', { name: /^Provider:/ }));
+    await fireEvent.click(screen.getByRole('option', { name: 'Provider set in Partner' }));
+    expect(screen.queryByLabelText('Model ID')).toBeNull();
+    expect(screen.queryByLabelText('API key')).toBeNull();
+    withdrawn = true;
+    await fireEvent.click(screen.getByRole('button', { name: 'Reload people sweep settings' }));
+    await screen.findByLabelText('Model ID');
+    expect(screen.getByLabelText('API key')).toBeDefined();
+    expect(screen.queryByText(/set by/)).toBeNull();
+  });
+
   it('shows file credential status without a replacement form', async () => {
     const { client } = fixture({ ...status, profiles: [{ ...profile, credential_source: 'file', credential_configured: true }] });
     const controller = new PeopleInferenceController(client);

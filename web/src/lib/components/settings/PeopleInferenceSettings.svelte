@@ -21,6 +21,9 @@
     { value: 'openai', label: 'OpenAI Platform' }, { value: 'openrouter', label: 'OpenRouter' }, { value: 'venice', label: 'Venice' },
     ...(sharedLabel ? [{ value: 'shared', label: `Provider set in ${sharedLabel}` }] : []),
   ]);
+  $effect(() => {
+    if (provider === 'shared' && !sharedLabel) provider = 'openai';
+  });
   let name = $state('');
   let model = $state('');
   let key = $state('');
